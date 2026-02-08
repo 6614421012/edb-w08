@@ -8,78 +8,82 @@ use Illuminate\Http\Request;
 class TagController extends Controller
 {
     /**
-     * Display a listing of the tags.
+     * แสดงรายการ Tag ทั้งหมดพร้อมระบบแบ่งหน้า
      */
-    public function index()
-    {
-        // ใช้ paginate แทน all() เพื่อรองรับกรณีข้อมูลมีจำนวนมาก
-        $tags = Tag::orderBy('id', 'desc')->paginate(10);
-        return view('tag.index', compact('tags'));
-    }
+    public function index() {
+    // แก้จาก 'Communities' เป็น 'communities'
+    $tags = Tag::with('communities')->orderBy('id', 'desc')->paginate(10);
+    return view('tag.index', compact('tags'));
+}
 
     /**
-     * Show the form for creating a new tag.
+     * แสดงฟอร์มสร้าง Tag
      */
-    public function create()
-    {
+    public function create() {
         return view('tag.create');
     }
 
     /**
-     * Store a newly created tag in storage.
+     * บันทึกข้อมูล Tag ใหม่ พร้อมข้อความแจ้งเตือนภาษาไทย
      */
-    public function store(Request $request)
+    public function store(Request $request) 
     {
-        $validated = $request->validate([
-            'tag_name' => 'required|string|max:255|unique:tags,tag_name',
+        // 1. ตรวจสอบข้อมูล (Validation) พร้อมข้อความแจ้งเตือนภาษาไทย
+        $request->validate([
+            'tag_name' => 'required|string|max:255|unique:tag,tag_name',
+        ], [
+            'tag_name.required' => 'กรุณากรอกชื่อแท็กด้วยครับ',
+            'tag_name.unique' => 'ชื่อแท็กนี้มีอยู่ในระบบแล้วครับ',
+            'tag_name.max' => 'ชื่อแท็กต้องมีความยาวไม่เกิน 255 ตัวอักษร',
         ]);
 
-        Tag::create($validated);
+        // 2. บันทึกข้อมูล
+        Tag::create($request->all());
 
-        return redirect()->route('tag.index')
-            ->with('success', 'สร้าง Tag ใหม่เรียบร้อยแล้ว');
+        // 3. กลับไปยังหน้า index พร้อมข้อความแจ้งเตือน
+        return redirect()->route('tag.index')->with('success', 'บันทึกข้อมูลแท็กเรียบร้อยแล้ว');
     }
 
     /**
-     * Display the specified tag.
+     * แสดงรายละเอียด Tag และชุมชนที่เกี่ยวข้อง
      */
-    public function show(Tag $tag)
-    {
-        // Laravel จะหาข้อมูลจาก ID ให้โดยอัตโนมัติผ่าน Route Model Binding
+    public function show(Tag $tag) {
+        $tag->load('communities'); 
         return view('tag.show', compact('tag'));
     }
 
     /**
-     * Show the form for editing the specified tag.
+     * แสดงฟอร์มแก้ไข Tag
      */
-    public function edit(Tag $tag)
-    {
+    public function edit(Tag $tag) {
         return view('tag.edit', compact('tag'));
     }
 
     /**
-     * Update the specified tag in storage.
+     * อัปเดตข้อมูล Tag พร้อมตรวจสอบความซ้ำยกเว้น ID ปัจจุบัน
      */
-    public function update(Request $request, Tag $tag)
+    public function update(Request $request, Tag $tag) 
     {
-        $validated = $request->validate([
-            'tag_name' => 'required|string|max:255|unique:tags,tag_name,' . $tag->id,
+        $request->validate([
+            'tag_name' => 'required|string|max:255|unique:tag,tag_name,' . $tag->id,
+        ], [
+            'tag_name.required' => 'กรุณากรอกชื่อแท็กด้วยครับ',
+            'tag_name.unique' => 'ชื่อแท็กนี้มีอยู่ในระบบแล้วครับ',
         ]);
 
-        $tag->update($validated);
+        $tag->update($request->all());
 
-        return redirect()->route('tag.index')
-            ->with('success', 'แก้ไขข้อมูล Tag เรียบร้อยแล้ว');
+        return redirect()->route('tag.index')->with('success', 'อัปเดตข้อมูลแท็กเรียบร้อยแล้ว');
     }
 
     /**
-     * Remove the specified tag from storage.
+     * ลบ Tag และตัดความสัมพันธ์ในตารางกลาง
      */
-    public function destroy(Tag $tag)
-    {
+    public function destroy(Tag $tag) {
+        // ลบความสัมพันธ์ในตาราง communities_tag ก่อนเพื่อป้องกันข้อมูลขยะ
+        $tag->communities()->detach(); 
         $tag->delete();
 
-        return redirect()->route('tag.index')
-            ->with('success', 'ลบ Tag เรียบร้อยแล้ว');
+        return redirect()->route('tag.index')->with('success', 'ลบ Tag เรียบร้อยแล้ว');
     }
 }
