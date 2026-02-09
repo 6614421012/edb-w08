@@ -12,15 +12,19 @@ use Illuminate\Support\Facades\DB;
 
 class StudentProgramChartController extends Controller
 {
-    public function index(){
-       // ปรับปรุงบรรทัดที่ 16-21 เป็นโค้ดชุดนี้
-$studentCount = DB::table('students') // เปลี่ยนจาก 'student' เป็น 'students'
-    ->select('programs.pgm_name', DB::raw('count(*) as student_count'))
-    ->join('programs', 'students.std_pgm_id', '=', 'programs.id') // เปลี่ยนเป็น programs
-    ->groupBy('programs.pgm_name')
-    ->pluck('student_count', 'pgm_name');
-        $labels = $studentCount->keys();
-        $data = $studentCount->values();
-        return view('student.student_program_chart',compact('labels','data'));
-    }
+    // ไฟล์ StudentProgramChartController.php
+
+public function index() {
+    $results = DB::table('students')
+        ->join('programs', 'students.std_pgm_id', '=', 'programs.id')
+        ->select(DB::raw('count(*) as student_count'), 'programs.pgm_name as program_name')
+        ->groupBy('program_name')
+        ->get();
+
+    // แยกข้อมูลเป็น array เพื่อใช้ในกราฟ
+    $labels = $results->pluck('program_name'); // ดึงชื่อสาขา
+    $dataValues = $results->pluck('student_count'); // ดึงจำนวนนักศึกษา
+
+    return view('chart_view', compact('labels', 'dataValues'));
+}
 }

@@ -19,7 +19,7 @@ Route::resource('/tag', TagController::class);
 Route::resource('/staff', StaffController::class);
 Route::get('student-program-chart',[StudentProgramChartController::class,'index']);
 Route::resource('/community', CommunityController::class);
-
+Route::get('/spotify-chart', [App\Http\Controllers\SpotifyChartController::class, 'index']);
 
 // --- โจทย์ข้อ 1: เพิ่ม Route สำหรับผู้เชี่ยวชาญ ---
 Route::resource('/expert', ExpertPersonController::class);
